@@ -376,7 +376,7 @@
           :schema $ quote $ Fn (-> Unit) (:features :js-ffi :state)
         'reload! $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defn reload! ()
-            if (nil? build-errors)
+            if (js-nullish? build-errors)
               do (remove-watch! *reel :changes) (clear-cache!)
                 add-watch! *reel :changes $ fn (reel prev) (render-app!)
                 reset! *reel $ typed/refresh updater @*reel schema/store
@@ -462,7 +462,7 @@
                     , data
                 _ $ Op :unknown $ str raw
           :examples $ []
-          :schema $ quote $ Fn Input (-> Op) (:generics Input)
+          :schema $ quote $ Fn Input (-> Op) (:generics Input) (:open :decode)
         'store $ %{} 'CodeEntry (:doc |)
           :code $ quote $ def store
             Store :states (&{}) :text | :data nil :error None :display-type $ DisplayType :json
@@ -472,6 +472,19 @@
         :code $ quote $ ns app.schema
     'app.updater $ %{} 'FileEntry
       :defs $ {}
+        'distinct-open $ %{} 'CodeEntry (:doc |)
+          :code $ quote $ defn distinct-open (items)
+            reduce items
+              assert-type ([]) (List Dynamic)
+              fn (seen value)
+                hint-fn $ Fn (List Dynamic) Dynamic $ -> (List Dynamic)
+                if
+                  any? seen $ fn (previous) (&= previous value)
+                  , seen $ conj seen value
+          :examples $ []
+          :schema $ quote $ Fn (List Dynamic)
+            -> $ List Dynamic
+            :open :reflect
         'drop-from $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defn drop-from (data xs)
             cond
@@ -481,7 +494,7 @@
                 map data $ fn (child) (dissoc-in child xs)
               true data
           :examples $ []
-          :schema $ quote $ Fn T (List K) (-> Dynamic) (:generics T K)
+          :schema $ quote $ Fn T (List K) (-> Dynamic) (:generics T K) (:open :decode)
         'pick-from $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defn pick-from (data xs)
             if (empty? xs) data $ cond
@@ -492,7 +505,7 @@
                   .unwrap-or (get-in child xs) nil
               true data
           :examples $ []
-          :schema $ quote $ Fn T (List K) (-> Dynamic) (:generics T K)
+          :schema $ quote $ Fn T (List K) (-> Dynamic) (:generics T K) (:open :decode)
         'updater $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defn updater (store op _op-id _op-time)
             match op
@@ -521,11 +534,11 @@
               (:tidy)
                 update store :data $ fn (data)
                   if (list? data)
-                    sort (distinct data) &compare
+                    sort (distinct-open data) &compare
                     , data
               (:unknown _message) store
           :examples $ []
-          :schema $ quote $ Fn schema/Store schema/Op String Number (-> schema/Store)
+          :schema $ quote $ Fn schema/Store schema/Op String Number (-> schema/Store) (:open :decode)
           :tests $ [] $ %{} 'TestEntry (:name |state-path-preserves-siblings)
             :code $ quote $ let
                 original $ assoc schema/store :states $ {}

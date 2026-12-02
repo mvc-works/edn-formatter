@@ -3,7 +3,7 @@ import test from 'node:test';
 import * as c from '../js-out/calcit.core.mjs';
 import { comp_drafter, comp_input_area, comp_type_label, comp_previewer, display_data } from '../js-out/app.comp.container.mjs';
 import { decode_op, DisplayType, Op, store } from '../js-out/app.schema.mjs';
-import { updater } from '../js-out/app.updater.mjs';
+import { distinct_open, updater } from '../js-out/app.updater.mjs';
 import { component_$q_, component_tree, render_node_value } from '../js-out/respo.util.detect.mjs';
 import { event__GT_edn } from '../js-out/respo.util.format.mjs';
 import { make_string } from '../js-out/respo.render.html.mjs';
@@ -109,6 +109,15 @@ test('Tidy event sorts and deduplicates a list with a payload-free Enum', () => 
   assert.equal(en(op, 0), t.tidy);
   assert.equal(c._$n_enum_$o_count(op), 1);
   assert.deepEqual(c.to_js_data(field(updater(initial, op, 'tidy', 1), t.data)), [1, 2, 3]);
+});
+test('open EDN deduplication preserves tuple, quote and heterogeneous values', () => {
+  const values = [':: :item 1', 'quote $ + 1 2', '{} (:a 1)'].map(c.parse_cirru_edn);
+  const duplicates = [':: :item 1', 'quote $ + 1 2', '{} (:a 1)'].map(c.parse_cirru_edn);
+  const input = c._$L_(values[0], values[1], values[2], 'text', ...duplicates, 'text');
+  const actual = distinct_open(input);
+  assert.equal(c.count(actual), 4);
+  assert.equal(c._$n__$e_(actual, c.distinct(input)), true);
+  for (let i = 0; i < values.length; i++) assert.equal(nth(actual, i), values[i]);
 });
 test('Pick follows a path and Drop removes that path', () => {
   const initial = withField(withField(store, t.data, map(t.a, 1, t.b, 2)), t.error, c.get(map(t.error, 'previous path error'), t.error));
