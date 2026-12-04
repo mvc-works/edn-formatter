@@ -135,6 +135,7 @@
         'comp-previewer $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defcomp comp-previewer (states store on-op)
             let
+                states $ decode-map-as states $ Map Dynamic Dynamic
                 picker-plugin $ use-prompt (>> states :picker)
                   {} $ :title "|Pick data"
               div
@@ -202,9 +203,10 @@
                       :style $ {} (:overflow :auto) (:white-space :pre) (:line-height |16px) (:font-size 12) (:border :none)
                 .render picker-plugin
           :examples $ []
-          :schema $ quote $ Fn respo.schema/States schema/Store
+          :schema $ quote $ Fn T schema/Store
             Fn schema/Op $ -> Unit
             -> respo.schema/Component
+            :generics T
             :features :io :state
         'comp-type-label $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defcomp comp-type-label (current-type k label)
