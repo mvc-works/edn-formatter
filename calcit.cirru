@@ -73,7 +73,7 @@
                         :border-color $ hsl 200 90 64
                       :on-click $ fn (e d!)
                         d! $ parse-op $ fn ()
-                          to-calcit-data $ parse-json5 $ :text store
+                          calcit.js/to-calcit-data $ parse-json5 $ :text store
                     space-x 8
                     button $ {} (:inner-text "|Read Cirru") (:class-name css/button)
                       :on-click $ fn (e d!)
@@ -84,12 +84,12 @@
                       :class-name $ str-spaced css/link
                       :on-click $ fn (e d!)
                         d! $ parse-op $ fn ()
-                          to-calcit-data $ jsedn/toJS $ jsedn/parse (:text store)
+                          calcit.js/to-calcit-data $ jsedn/toJS $ jsedn/parse (:text store)
                     a $ {} (:inner-text "|Read JSON")
                       :class-name $ str-spaced css/link
                       :on-click $ fn (e d!)
                         d! $ parse-op $ fn ()
-                          to-calcit-data $ js/JSON.parse $ :text store
+                          calcit.js/to-calcit-data $ js/JSON.parse $ :text store
                     ; a $ {} (:inner-text "|Read CSON")
                       :style $ merge ui/link
                       :on-click $ fn (e d!)
@@ -101,7 +101,7 @@
                       Fn schema/Op $ -> Unit
                       -> Unit
                     d! $ parse-op $ fn ()
-                      to-calcit-data $ parse-json5 content
+                      calcit.js/to-calcit-data $ parse-json5 content
                     , &unit
           :examples $ []
           :schema $ quote $ Fn schema/Store (-> respo.schema/Component) (:features :js-ffi)
@@ -242,13 +242,13 @@
           :code $ quote $ defn display-data (data type)
             match type
               (:edn)
-                expect-string |formatter-output $ jsedn/encode $ to-js-data data
+                expect-string |formatter-output $ jsedn/encode $ calcit.js/to-js-data data
               (:json)
-                expect-string |formatter-output $ js/JSON.stringify (to-js-data data) nil 2
+                expect-string |formatter-output $ js/JSON.stringify (calcit.js/to-js-data data) nil 2
               (:json5) (stringify-json5 data)
               (:cirru-edn) (format-cirru-edn data)
               (:cson)
-                expect-string |formatter-output $ cson-stringify (to-js-data data) nil 2
+                expect-string |formatter-output $ cson-stringify (calcit.js/to-js-data data) nil 2
               (:f-json) (stringify-fractured-json data)
               _ $ str "|Unknown type: " type
           :examples $ []
@@ -263,8 +263,8 @@
         'stringify-fractured-json $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defn stringify-fractured-json (data)
             let
-                formatter $ js-cast (new Formatter) 'app.comp.container/FracturedFormatterHost
-                serialized $ .serialize formatter $ to-js-data data
+                formatter $ js-cast (calcit.js/new Formatter) 'app.comp.container/FracturedFormatterHost
+                serialized $ .serialize formatter $ calcit.js/to-js-data data
               expect-string |formatter-output serialized
           :examples $ []
           :schema $ quote $ Fn Input (-> String) (:generics Input) (:features :js-ffi)
@@ -272,7 +272,7 @@
           :code $ quote $ defn stringify-json5 (data)
             let
                 parser $ js-cast JSON5 'app.comp.container/Json5Host
-              expect-string |formatter-output $ .stringify parser (to-js-data data) nil 2
+              expect-string |formatter-output $ .stringify parser (calcit.js/to-js-data data) nil 2
           :examples $ []
           :schema $ quote $ Fn Input (-> String) (:generics Input) (:features :js-ffi)
         'style-button $ %{} 'CodeEntry (:doc |)
@@ -338,7 +338,7 @@
         'main! $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defn main! ()
             println "|Running mode:" $ if config/dev?
-              do (load-console-formatter!) |dev
+              do (calcit.js/load-console-formatter!) |dev
               , |release
             render-app!
             add-watch! *reel :changes $ fn (r p) (render-app!)
