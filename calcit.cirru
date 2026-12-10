@@ -215,6 +215,10 @@
                 :style $ {} $ :color
                   if (= current-type k) (hsl 200 80 50) (hsl 200 70 80)
                 :on-click $ fn (e d!)
+                  hint-fn $ Fn respo.schema/RespoEvent
+                    Fn schema/Op (-> Unit) (:features :io :state)
+                    -> Unit
+                    :features :io :state
                   d! $ app.schema/Op :display-type k
               <> label
           :examples $ []
