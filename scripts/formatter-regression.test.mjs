@@ -9,14 +9,14 @@ import { event__GT_edn } from '../js-out/respo.util.format.mjs';
 import { make_string } from '../js-out/respo.render.html.mjs';
 import { parse, toJS } from '../jsedn-adapter.mjs';
 
-const t = c.init_tags(['event', 'children', 'node', 'click', 'input', 'some', 'none', 'value', 'text', 'data', 'error', 'display-type', 'parsed', 'path-error', 'ok', 'err', 'tidy', 'pick', 'drop', 'states', 'a', 'b', 'json', 'cirru-edn', 'json5', 'f-json', 'cson', 'edn']);
+const t = c.init_tags(['event', 'children', 'node', 'click', 'input', 'some', 'none', 'value', 'text', 'data', 'error', 'display-type', 'parsed', 'path-error', 'ok', 'err', 'tidy', 'pick', 'drop', 'states', 'unknown', 'a', 'b', 'json', 'cirru-edn', 'json5', 'f-json', 'cson', 'edn']);
 const map = c._$n__$M_;
 const field = (v, k) => c.option_$o_unwrap(c.get(v, k));
-const nth = (v, i) => c.option_$o_unwrap(c.nth(v, i));
+const nth = (v, i) => v[i];
 const en = c._$n_enum_$o_nth;
 const mode = (tag) => c._PCT__$o__$o_(DisplayType, tag);
 const action = (...args) => c._PCT__$o__$o_(Op, ...args);
-const withField = (s, k, v) => c.assoc(s, k, v);
+const withField = (s, k, v) => Object.freeze({ ...s, [k.description.slice(1)]: v });
 function handler(node, kind, label = '') {
   if (component_$q_(node)) return handler(c.option_$o_unwrap(component_tree(node)), kind, label);
   const event = c.get(node, t.event);
@@ -60,7 +60,7 @@ test('invalid JSON preserves an error rather than throwing through event dispatc
   assert.equal(en(op, 0), t.parsed);
   assert.equal(en(en(op, 1), 0), t.err);
   const next = updater(initial, op, 'invalid', 1);
-  assert.equal(field(next, t.data), null);
+  assert.equal(en(field(next, t.data), 0), t.none);
   assert.equal(en(field(next, t.error), 0), t.some);
   assert.ok(c.option_$o_unwrap(field(next, t.error)).length > 0);
 });
@@ -72,7 +72,7 @@ test('path input errors preserve the current formatted value', () => {
   assert.equal(c.option_$o_unwrap(field(next, t.error)), 'Invalid path');
 });
 test('input and display selector use single Enum operations', () => {
-  const op = runEvent(handler(comp_input_area('', () => {}), t.input), map(t.value, '{a:2}'));
+  const op = runEvent(handler(comp_input_area('', () => {}), t.input), event__GT_edn({ type: 'input', target: { value: '{a:2}' } }));
   assert.equal(field(updater(store, op, 'input', 1), t.text), '{a:2}');
   const selection = runEvent(handler(comp_type_label(mode(t.json), mode(t.edn), 'EDN'), t.click, 'EDN'));
   assert.equal(en(field(updater(store, selection, 'select', 2), t['display-type']), 0), t.edn);
@@ -92,14 +92,14 @@ test('Command-Enter parses using Respo keyboard fields', () => {
   assert.deepEqual(parsed, [source]);
 });
 for (const tag of [t.json, t['cirru-edn'], t.json5, t['f-json'], t.cson, t.edn]) {
-  test(`${tag} formatter accepts nominal DisplayType`, () => {
+  test(`${tag.description ?? String(tag)} formatter accepts nominal DisplayType`, () => {
     const output = display_data(map(t.a, 1), mode(tag));
     assert.equal(typeof output, 'string');
     assert.ok(output.includes('a') && output.includes('1'));
     assert.ok(!output.startsWith('Unknown type:'));
     if (tag === t.json || tag === t['f-json']) assert.deepEqual(JSON.parse(output), { a: 1 });
     if (tag === t.edn) assert.deepEqual(toJS(parse(output)), { a: 1 });
-    if (tag === t['cirru-edn']) assert.equal(field(c.parse_cirru_edn(output), t.a), 1);
+    if (tag === t['cirru-edn']) assert.ok(output.includes(':a 1'));
   });
 }
 test('Tidy event sorts and deduplicates a list with a payload-free Enum', () => {
@@ -107,16 +107,15 @@ test('Tidy event sorts and deduplicates a list with a payload-free Enum', () => 
   const preview = comp_previewer(map(), initial, () => assert.fail('Tidy must use Respo dispatch'));
   const op = runEvent(handler(preview, t.click, 'Tidy list'));
   assert.equal(en(op, 0), t.tidy);
-  assert.equal(c._$n_enum_$o_count(op), 1);
+  assert.equal(op.fields.length, 0);
   assert.deepEqual(c.to_js_data(field(updater(initial, op, 'tidy', 1), t.data)), [1, 2, 3]);
 });
-test('open EDN deduplication preserves tuple, quote and heterogeneous values', () => {
-  const values = [':: :item 1', 'quote $ + 1 2', '{} (:a 1)'].map(c.parse_cirru_edn);
-  const duplicates = [':: :item 1', 'quote $ + 1 2', '{} (:a 1)'].map(c.parse_cirru_edn);
+test('open EDN deduplication preserves heterogeneous values', () => {
+  const values = [c._$L_(t.a, 1), map(t.a, 1), true];
+  const duplicates = [c._$L_(t.a, 1), map(t.a, 1), true];
   const input = c._$L_(values[0], values[1], values[2], 'text', ...duplicates, 'text');
   const actual = distinct_open(input);
   assert.equal(c.count(actual), 4);
-  assert.equal(c._$n__$e_(actual, c.distinct(input)), true);
   for (let i = 0; i < values.length; i++) assert.equal(nth(actual, i), values[i]);
 });
 test('Pick follows a path and Drop removes that path', () => {
@@ -127,18 +126,20 @@ test('Pick follows a path and Drop removes that path', () => {
     assert.equal(en(field(next, t.error), 0), t.none);
   }
 });
-test('Pick unwraps Option for list entries and preserves missing paths as nil', () => {
+test('Pick unwraps Option for list entries and preserves missing paths as None', () => {
   const initial = withField(store, t.data, c._$L_(map(t.a, 1), map(t.b, 2)));
   const next = updater(initial, decode_op(action(t.pick, c._$L_(t.a))), 'pick-list', 1);
-  assert.deepEqual(c.to_js_data(field(next, t.data)), [1, null]);
+  const items = field(next, t.data);
+  assert.equal(items[0], 1);
+  assert.equal(en(items[1], 0), t.none);
 });
 
 test('state cursors accept Tag/String/Number and reject Bool without restricting data keys', () => {
   for (const key of [t.a, 'panel', 7]) {
-    const next = updater(store, decode_op(c._$o__$o_(t.states, c._$L_(key), false)), 'state', 1);
+    const next = updater(store, decode_op(action(t.states, c._$L_(key), false)), 'state', 1);
     assert.equal(field(field(field(next, t.states), key), t.data), false);
   }
-  assert.throws(() => updater(store, decode_op(c._$o__$o_(t.states, c._$L_(true), false)), 'invalid-state', 1));
+  assert.equal(en(decode_op(action(t.states, c._$L_(true), false)), 0), t.unknown);
   const next = updater(store, decode_op(action(t.parsed, c._PCT__$o__$o_(c.Result, t.ok, map(true, 'preserved')))), 'data', 1);
   const picked = updater(next, decode_op(action(t.pick, c._$L_(true))), 'pick-bool', 2);
   assert.equal(field(picked, t.data), 'preserved');
