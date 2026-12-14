@@ -19,7 +19,7 @@
           :schema $ quote Trait
         'Json5Host $ %{} 'CodeEntry (:doc |)
           :code $ quote $ deftrait Json5Host
-            .parse $ Fn Json5Host String $ -> Dynamic
+            .parse $ Fn Json5Host String $ -> JsValue
             .stringify $ Fn Json5Host Dynamic Nil Number $ -> (JsNullish String)
           :examples $ []
           :ffi $ {} (:backend :js) (:kind :external-object) (:target :browser)
@@ -54,12 +54,10 @@
             let
                 parse-op $ fn (parse!)
                   hint-fn $ Fn
-                    Fn $ -> Dynamic
+                    Fn (-> schema/DataValue) (:features :js-ffi)
                     -> schema/Op
-                  try
-                    app.schema/Op :parsed $ Result :ok $ parse!
-                    fn (err)
-                      app.schema/Op :parsed $ Result :err err
+                    :features :js-ffi
+                  app.schema/Op :parsed $ try-js $ parse!
               div
                 {} $ :class-name $ str-spaced css/flex css/column
                 div
@@ -72,24 +70,50 @@
                         :background-color $ hsl 200 90 64
                         :border-color $ hsl 200 90 64
                       :on-click $ fn (e d!)
+                        hint-fn $ Fn respo.schema/RespoEvent
+                          Fn schema/Op $ -> Unit
+                          -> Unit
+                          :features :js-ffi
                         d! $ parse-op $ fn ()
-                          calcit.js/to-calcit-data $ parse-json5 $ :text store
+                          hint-fn $ Fn (-> schema/DataValue) (:features :js-ffi)
+                          decode-map-as
+                            calcit.js/to-calcit-data $ parse-json5 $ :text store
+                            , app.schema/DataValue
                     space-x 8
                     button $ {} (:inner-text "|Read Cirru") (:class-name css/button)
                       :on-click $ fn (e d!)
+                        hint-fn $ Fn respo.schema/RespoEvent
+                          Fn schema/Op $ -> Unit
+                          -> Unit
+                          :features :js-ffi
                         d! $ parse-op $ fn ()
-                          parse-cirru-edn $ :text store
+                          hint-fn $ Fn (-> schema/DataValue) (:features :js-ffi)
+                          .unwrap $ try-parse-cirru-edn-as (:text store) app.schema/DataValue
                     space-x 8
                     a $ {} (:inner-text "|Read EDN")
                       :class-name $ str-spaced css/link
                       :on-click $ fn (e d!)
+                        hint-fn $ Fn respo.schema/RespoEvent
+                          Fn schema/Op $ -> Unit
+                          -> Unit
+                          :features :js-ffi
                         d! $ parse-op $ fn ()
-                          calcit.js/to-calcit-data $ jsedn/toJS $ jsedn/parse (:text store)
+                          hint-fn $ Fn (-> schema/DataValue) (:features :js-ffi)
+                          decode-map-as
+                            calcit.js/to-calcit-data $ jsedn/toJS $ jsedn/parse (:text store)
+                            , app.schema/DataValue
                     a $ {} (:inner-text "|Read JSON")
                       :class-name $ str-spaced css/link
                       :on-click $ fn (e d!)
+                        hint-fn $ Fn respo.schema/RespoEvent
+                          Fn schema/Op $ -> Unit
+                          -> Unit
+                          :features :js-ffi
                         d! $ parse-op $ fn ()
-                          calcit.js/to-calcit-data $ js/JSON.parse $ :text store
+                          hint-fn $ Fn (-> schema/DataValue) (:features :js-ffi)
+                          decode-map-as
+                            calcit.js/to-calcit-data $ js/JSON.parse $ :text store
+                            , app.schema/DataValue
                     ; a $ {} (:inner-text "|Read CSON")
                       :style $ merge ui/link
                       :on-click $ fn (e d!)
@@ -101,7 +125,10 @@
                       Fn schema/Op $ -> Unit
                       -> Unit
                     d! $ parse-op $ fn ()
-                      calcit.js/to-calcit-data $ parse-json5 content
+                      hint-fn $ Fn (-> schema/DataValue) (:features :js-ffi)
+                      decode-map-as
+                        calcit.js/to-calcit-data $ parse-json5 content
+                        , app.schema/DataValue
                     , &unit
           :examples $ []
           :schema $ quote $ Fn schema/Store (-> respo.schema/Component) (:features :js-ffi)
@@ -111,9 +138,12 @@
               :class-name $ str-spaced css/textarea css/flex css/font-code!
               :style $ {} (:font-size 12) (:word-break :break-all) (:border :none)
               :on-input $ fn (e d!)
-                d! $ app.schema/Op :text $ decode-map-as
-                  .unwrap-or (get e :value) |
-                  , String
+                hint-fn $ Fn respo.schema/RespoEvent
+                  Fn schema/Op $ -> Unit
+                  -> Unit
+                d! $ app.schema/Op :text $ .unwrap-or
+                  try-decode-map-as (:value e) String
+                  , |
               :on-keydown $ fn (e d!)
                 hint-fn $ Fn respo.schema/RespoEvent
                   Fn schema/Op $ -> Unit
@@ -135,7 +165,7 @@
         'comp-previewer $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defcomp comp-previewer (states store on-op)
             let
-                states $ decode-map-as states $ Map Dynamic Dynamic
+                states $ decode-map-as states $ Map respo.schema/CoordKey respo-alerts.schema/StateValue
                 picker-plugin $ use-prompt (>> states :picker)
                   {} $ :title "|Pick data"
               div
@@ -146,7 +176,13 @@
                     {} $ :class-name $ str-spaced css/row-middle css/gap8
                     button $ {} (:inner-text |Copy) (:class-name css/button)
                       :on-click $ fn (e d!)
-                        copy! $ display-data (:data store) (:display-type store)
+                        hint-fn $ Fn respo.schema/RespoEvent
+                          Fn schema/Op $ -> Unit
+                          -> Unit
+                          :features :js-ffi
+                        (js-cast copy! (Fn String (-> JsValue) (:features :js-ffi)))
+                          display-data (:data store) (:display-type store)
+                        , &unit
                     a $ {} (:inner-text |Pick) (:class-name css/link)
                       :on-click $ fn (e d!)
                         hint-fn $ Fn respo.schema/RespoEvent
@@ -154,14 +190,16 @@
                           -> Unit
                         .show picker-plugin d! $ fn (text)
                           hint-fn $ Fn String $ -> Unit
-                          try
-                            when
-                              not $ blank? text
-                              on-op $ app.schema/Op :pick $ decode-map-as
-                                parse-cirru-edn $ str "|[] " $ trim text
-                                List Dynamic
-                            fn (message)
-                              on-op $ app.schema/Op :path-error message
+                          when
+                            not $ blank? text
+                            match
+                              try-parse-cirru-edn-as
+                                str "|[] " $ trim text
+                                List app.schema/DataValue
+                              (:ok path)
+                                on-op $ app.schema/Op :pick path
+                              (:err message)
+                                on-op $ app.schema/Op :path-error message
                           , &unit
                         , &unit
                     a $ {} (:inner-text |Drop) (:class-name css/link)
@@ -171,18 +209,23 @@
                           -> Unit
                         .show picker-plugin d! $ fn (text)
                           hint-fn $ Fn String $ -> Unit
-                          try
-                            when
-                              not $ blank? text
-                              on-op $ app.schema/Op :drop $ decode-map-as
-                                parse-cirru-edn $ str "|[] " $ trim text
-                                List Dynamic
-                            fn (message)
-                              on-op $ app.schema/Op :path-error message
+                          when
+                            not $ blank? text
+                            match
+                              try-parse-cirru-edn-as
+                                str "|[] " $ trim text
+                                List app.schema/DataValue
+                              (:ok path)
+                                on-op $ app.schema/Op :drop path
+                              (:err message)
+                                on-op $ app.schema/Op :path-error message
                           , &unit
                         , &unit
                     a $ {} (:inner-text "|Tidy list") (:class-name css/link)
                       :on-click $ fn (e d!)
+                        hint-fn $ Fn respo.schema/RespoEvent
+                          Fn schema/Op $ -> Unit
+                          -> Unit
                         d! $ app.schema/Op :tidy
                   div
                     {} (:class-name css/row-middle)
@@ -252,7 +295,10 @@
               (:json5) (stringify-json5 data)
               (:cirru-edn) (format-cirru-edn data)
               (:cson)
-                expect-string |formatter-output $ cson-stringify (calcit.js/to-js-data data) nil 2
+                expect-string |formatter-output $
+                  js-cast cson-stringify $ Fn JsValue (JsNullish JsObject) Number (-> JsValue) (:features :js-ffi)
+                  js-value:from $ calcit.js/to-js-data data
+                  , js/undefined 2
               (:f-json) (stringify-fractured-json data)
               _ $ str "|Unknown type: " type
           :examples $ []
@@ -263,7 +309,7 @@
                 parser $ js-cast JSON5 'app.comp.container/Json5Host
               .parse parser content
           :examples $ []
-          :schema $ quote $ Fn String (-> Dynamic) (:features :js-ffi)
+          :schema $ quote $ Fn String (-> JsValue) (:features :js-ffi)
         'stringify-fractured-json $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defn stringify-fractured-json (data)
             let
@@ -336,6 +382,7 @@
                     _ &unit
                   typed/record-op updater @*reel action (generate-id!)
                     :timestamp $ shared/date-now-snapshot
+            render-app!
             , &unit
           :examples $ []
           :schema $ quote $ Fn schema/ResolvedOp (-> Unit) (:features :io :js-ffi :state)
@@ -345,7 +392,6 @@
               do (calcit.js/load-console-formatter!) |dev
               , |release
             render-app!
-            add-watch! *reel :changes $ fn (r p) (render-app!)
             listen-devtools! |a on-control!
             set-before-unload! $ fn (event) (persist-storage!)
             ; repeat! 60 persist-storage!
@@ -383,14 +429,16 @@
         'reload! $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defn reload! ()
             if (js-nullish? build-errors)
-              do (remove-watch! *reel :changes) (clear-cache!)
-                add-watch! *reel :changes $ fn (reel prev) (render-app!)
+              do (clear-cache!)
                 reset! *reel $ typed/refresh updater @*reel schema/store
-                hud! |ok~ |Ok
-              hud! |error build-errors
+                render-app!
+                (js-cast hud! (Fn String String (-> Unit) (:features :js-ffi)))
+                  , |ok~ |Ok
+              (js-cast hud! (Fn String JsObject (-> Unit) (:features :js-ffi)))
+                , |error build-errors
             , &unit
           :examples $ []
-          :schema $ quote $ Fn (-> Unit) (:features :io :state)
+          :schema $ quote $ Fn (-> Unit) (:features :io :js-ffi :state)
         'render-app! $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defn render-app! ()
             render-with! mount-target
@@ -424,22 +472,30 @@
           :code $ quote $ defunion CursorKey Tag String Number
           :examples $ []
           :schema $ quote UnionDef
+        'DataValue $ %{} 'CodeEntry (:doc |)
+          :code $ quote $ defunion DataValue (Option app.schema/DataValue) Bool Number String Tag Symbol (List app.schema/DataValue) (Set app.schema/DataValue) (Map app.schema/DataValue app.schema/DataValue)
+          :examples $ []
+          :schema $ quote UnionDef
         'DisplayType $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defenum DisplayType (:json) (:cirru-edn) (:json5) (:f-json) (:cson) (:edn)
           :examples $ []
           :schema $ quote EnumDef
         'Op $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defenum Op
-            :states (List app.schema/CursorKey) Dynamic
+            :states (List app.schema/CursorKey) respo-alerts.schema/StateValue
             :hydrate-storage app.schema/Store
             :text String
             :display-type app.schema/DisplayType
-            :pick $ List Dynamic
-            :drop $ List Dynamic
-            :parsed $ Result Dynamic String
+            :pick $ List app.schema/DataValue
+            :drop $ List app.schema/DataValue
+            :parsed $ Result app.schema/DataValue String
             :path-error String
             :tidy
             :unknown String
+          :examples $ []
+          :schema $ quote EnumDef
+        'RawStatesOp $ %{} 'CodeEntry (:doc |)
+          :code $ quote $ defenum RawStatesOp (:states app.schema/DataValue app.schema/DataValue)
           :examples $ []
           :schema $ quote EnumDef
         'ResolvedOp $ %{} 'CodeEntry (:doc |)
@@ -448,30 +504,32 @@
           :schema $ quote UnionDef
         'Store $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defstruct Store
-            :states $ Map app.schema/CursorKey Dynamic
+            :states $ Map respo.schema/CoordKey respo-alerts.schema/StateValue
             :text String
-            :data Dynamic
+            :data app.schema/DataValue
             :error $ Option String
             :display-type DisplayType
           :examples $ []
           :schema $ quote StructDef
         'decode-op $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defn decode-op (raw)
-            if
-              and (enum? raw)
-                = (enum-definition raw) (Some Op)
-              decode-map-as raw Op
-              match raw
-                (:states cursor data)
-                  Op :states
-                    decode-map-as cursor $ List app.schema/CursorKey
-                    , data
-                _ $ Op :unknown $ str raw
+            match (try-decode-map-as raw Op)
+              (:ok op) op
+              (:err _)
+                match (try-decode-map-as raw RawStatesOp)
+                  (:ok legacy)
+                    match legacy $
+                      :states cursor data
+                      Op :states
+                        decode-map-as cursor $ List app.schema/CursorKey
+                        decode-map-as data respo-alerts.schema/StateValue
+                  (:err _)
+                    Op :unknown $ str raw
           :examples $ []
           :schema $ quote $ Fn Input (-> Op) (:generics Input) (:open :decode)
         'store $ %{} 'CodeEntry (:doc |)
           :code $ quote $ def store
-            Store :states (&{}) :text | :data nil :error None :display-type $ DisplayType :json
+            Store :states (&{}) :text | :data None :error None :display-type $ DisplayType :json
           :examples $ []
           :schema $ quote Store
       :ns $ %{} 'NsEntry (:doc |)
@@ -481,42 +539,50 @@
         'distinct-open $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defn distinct-open (items)
             reduce items
-              assert-type ([]) (List Dynamic)
+              assert-type ([]) (List schema/DataValue)
               fn (seen value)
-                hint-fn $ Fn (List Dynamic) Dynamic $ -> (List Dynamic)
+                hint-fn $ Fn (List schema/DataValue) schema/DataValue $ -> (List schema/DataValue)
                 if
                   any? seen $ fn (previous) (&= previous value)
                   , seen $ conj seen value
           :examples $ []
-          :schema $ quote $ Fn (List Dynamic)
-            -> $ List Dynamic
-            :open :reflect
+          :schema $ quote $ Fn (List schema/DataValue)
+            -> $ List schema/DataValue
         'drop-from $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defn drop-from (data xs)
-            cond
-                map? data
-                dissoc-in data xs
-              (list? data)
-                map data $ fn (child) (dissoc-in child xs)
-              true data
+            match data
+              (Map m)
+                decode-map-as (dissoc-in m xs) app.schema/DataValue
+              (List items)
+                map items $ fn (child)
+                  hint-fn $ Fn schema/DataValue $ -> schema/DataValue
+                  decode-map-as (dissoc-in child xs) app.schema/DataValue
+              _ data
           :examples $ []
-          :schema $ quote $ Fn T (List K) (-> Dynamic) (:generics T K) (:open :decode)
+          :schema $ quote $ Fn schema/DataValue (List schema/DataValue) (-> schema/DataValue) (:open :decode)
         'pick-from $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defn pick-from (data xs)
-            if (empty? xs) data $ cond
-                map? data
-                .unwrap-or (get-in data xs) nil
-              (list? data)
-                map data $ fn (child)
-                  .unwrap-or (get-in child xs) nil
-              true data
+            if (empty? xs) data $ match data
+              (Map m)
+                match (get-in m xs)
+                  (:ok v) (decode-map-as v app.schema/DataValue)
+                  (:err _) None
+              (List items)
+                map items $ fn (child)
+                  hint-fn $ Fn schema/DataValue $ -> schema/DataValue
+                  match (get-in child xs)
+                    (:ok v) (decode-map-as v app.schema/DataValue)
+                    (:err _) None
+              _ data
           :examples $ []
-          :schema $ quote $ Fn T (List K) (-> Dynamic) (:generics T K) (:open :decode)
+          :schema $ quote $ Fn schema/DataValue (List schema/DataValue) (-> schema/DataValue) (:open :decode)
         'updater $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defn updater (store op _op-id _op-time)
             match op
               (:states cursor state)
-                assoc store :states $ update-state-map (:states store) cursor state
+                assoc store :states $ decode-map-as
+                  respo.cursor/update-state-tree (:states store) cursor state
+                  Map respo.schema/CoordKey respo-alerts.schema/StateValue
               (:hydrate-storage data) data
               (:text text) (assoc store :text text)
               (:display-type mode) (assoc store :display-type mode)
@@ -533,15 +599,17 @@
                   (:ok data)
                     struct-with store (:data data) (:error None)
                   (:err message)
-                    struct-with store (:data nil)
+                    struct-with store (:data None)
                       :error $ Some message
               (:path-error message)
                 assoc store :error $ Some message
               (:tidy)
                 update store :data $ fn (data)
-                  if (list? data)
-                    sort (distinct-open data) &compare
-                    , data
+                  hint-fn $ Fn schema/DataValue $ -> schema/DataValue
+                  match data
+                    (List items)
+                      sort (distinct-open items) &compare
+                    _ data
               (:unknown _message) store
           :examples $ []
           :schema $ quote $ Fn schema/Store schema/Op String Number (-> schema/Store) (:open :decode)
