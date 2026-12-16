@@ -553,30 +553,38 @@
             -> $ List schema/DataValue
         'drop-from $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defn drop-from (data xs)
-            match data
-              (Map m)
-                decode-map-as (dissoc-in m xs) app.schema/DataValue
-              (List items)
-                map items $ fn (child)
-                  hint-fn $ Fn schema/DataValue $ -> schema/DataValue
-                  decode-map-as (dissoc-in child xs) app.schema/DataValue
-              _ data
+            if (empty? xs) data $ let
+                k $ .unwrap $ first xs
+                rest-xs $ rest xs
+              match data
+                (Map m)
+                  if (empty? rest-xs) (.dissoc m k)
+                    match (.get m k)
+                      (:some child)
+                        .assoc m k $ drop-from child rest-xs
+                      (:none) m
+                (List items)
+                  map items $ fn (child)
+                    hint-fn $ Fn schema/DataValue $ -> schema/DataValue
+                    drop-from child xs
+                _ data
           :examples $ []
           :schema $ quote $ Fn schema/DataValue (List schema/DataValue) (-> schema/DataValue) (:open :decode)
         'pick-from $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defn pick-from (data xs)
-            if (empty? xs) data $ match data
-              (Map m)
-                match (get-in m xs)
-                  (:ok v) (decode-map-as v app.schema/DataValue)
-                  (:err _) None
-              (List items)
-                map items $ fn (child)
-                  hint-fn $ Fn schema/DataValue $ -> schema/DataValue
-                  match (get-in child xs)
-                    (:ok v) (decode-map-as v app.schema/DataValue)
-                    (:err _) None
-              _ data
+            if (empty? xs) data $ let
+                k $ .unwrap $ first xs
+                rest-xs $ rest xs
+              match data
+                (Map m)
+                  match (.get m k)
+                    (:some child) (pick-from child rest-xs)
+                    (:none) None
+                (List items)
+                  map items $ fn (child)
+                    hint-fn $ Fn schema/DataValue $ -> schema/DataValue
+                    pick-from child xs
+                _ data
           :examples $ []
           :schema $ quote $ Fn schema/DataValue (List schema/DataValue) (-> schema/DataValue) (:open :decode)
         'updater $ %{} 'CodeEntry (:doc |)
