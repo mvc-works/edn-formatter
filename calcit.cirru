@@ -636,12 +636,17 @@
                   schema/Op :states ([] :panel |item 2)
                     {} $ :open true
                   , |id 0
-              assert= (Result :ok true)
-                get-in (:states root) ([] :data :open)
-              assert= (Result :ok true)
-                get-in (:states nested) ([] :panel |item 2 :data :open)
-              assert= (Result :ok |keep)
-                get-in (:states nested) ([] :other :data)
+              assert=
+                Some $ {} $ :open true
+                get (:states root) :data
+              assert=
+                Some $ {} $ |item
+                  {} $ 2 $ {}
+                    :data $ {} $ :open true
+                get (:states nested) :panel
+              assert=
+                Some $ {} $ :data |keep
+                get (:states nested) :other
               assert= (:data original) (:data nested)
             :tags $ #{} :unit
       :ns $ %{} 'NsEntry (:doc |)
