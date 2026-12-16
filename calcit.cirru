@@ -20,7 +20,7 @@
         'Json5Host $ %{} 'CodeEntry (:doc |)
           :code $ quote $ deftrait Json5Host
             .parse $ Fn Json5Host String $ -> JsValue
-            .stringify $ Fn Json5Host Dynamic Nil Number $ -> (JsNullish String)
+            .stringify $ Fn Json5Host Dynamic (JsNullish JsValue) Number $ -> (JsNullish String)
           :examples $ []
           :ffi $ {} (:backend :js) (:kind :external-object) (:target :browser)
             :names $ {} (:parse |parse) (:stringify |stringify)
@@ -166,8 +166,11 @@
           :code $ quote $ defcomp comp-previewer (states store on-op)
             let
                 states $ decode-map-as states $ Map respo.schema/CoordKey respo-alerts.schema/StateValue
-                picker-plugin $ use-prompt (>> states :picker)
+                picker-plugin $ use-prompt-with (>> states :picker)
                   {} $ :title "|Pick data"
+                  fn (cursor payload)
+                    hint-fn $ Fn (List respo.schema/CoordKey) (Map respo.schema/CoordKey respo-alerts.schema/StateValue) (-> schema/Op)
+                    schema/Op :states cursor payload
               div
                 {} $ :class-name $ str-spaced css/flex css/column
                 div
@@ -341,7 +344,7 @@
             reel.comp.reel :refer $ comp-typed-reel
             |copy-text-to-clipboard :default copy!
             app.config :as config
-            respo-alerts.core :refer $ use-prompt
+            respo-alerts.core :refer $ use-prompt-with
             respo.css :refer $ defstyle
             respo-ui.css :as css
             |json5 :default JSON5
