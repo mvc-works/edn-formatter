@@ -75,7 +75,6 @@
                           -> Unit
                           :features :js-ffi
                         d! $ parse-op $ fn ()
-                          fn-type $ Fn (-> schema/DataValue) (:features :js-ffi)
                           decode-map-as
                             calcit.js/to-calcit-data $ parse-json5 $ :text store
                             , app.schema/DataValue
@@ -87,7 +86,6 @@
                           -> Unit
                           :features :js-ffi
                         d! $ parse-op $ fn ()
-                          fn-type $ Fn (-> schema/DataValue) (:features :js-ffi)
                           .unwrap $ try-parse-cirru-edn-as (:text store) app.schema/DataValue
                     space-x 8
                     a $ {} (:inner-text "|Read EDN")
@@ -98,7 +96,6 @@
                           -> Unit
                           :features :js-ffi
                         d! $ parse-op $ fn ()
-                          fn-type $ Fn (-> schema/DataValue) (:features :js-ffi)
                           decode-map-as
                             calcit.js/to-calcit-data $ jsedn/toJS $ jsedn/parse (:text store)
                             , app.schema/DataValue
@@ -110,7 +107,6 @@
                           -> Unit
                           :features :js-ffi
                         d! $ parse-op $ fn ()
-                          fn-type $ Fn (-> schema/DataValue) (:features :js-ffi)
                           decode-map-as
                             calcit.js/to-calcit-data $ js/JSON.parse $ :text store
                             , app.schema/DataValue
@@ -121,11 +117,7 @@
                           CSON/parse $ :text store
                 comp-input-area (:text store)
                   fn (content d!)
-                    fn-type $ Fn String
-                      Fn schema/Op $ -> Unit
-                      -> Unit
                     d! $ parse-op $ fn ()
-                      fn-type $ Fn (-> schema/DataValue) (:features :js-ffi)
                       decode-map-as
                         calcit.js/to-calcit-data $ parse-json5 content
                         , app.schema/DataValue
@@ -445,9 +437,7 @@
         'render-app! $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defn render-app! ()
             render-with! mount-target
-              fn () $ comp-container @*reel on-control! $ fn (op)
-                fn-type $ Fn schema/Op $ -> Unit
-                dispatch! op
+              fn () $ comp-container @*reel on-control! $ fn (op) (dispatch! op)
               fn (raw-op)
                 fn-type $ Fn *dispatch-op $ -> Unit
                 dispatch! $ schema/decode-op raw-op
@@ -544,7 +534,6 @@
             reduce items
               assert-type ([]) (List schema/DataValue)
               fn (seen value)
-                fn-type $ Fn (List schema/DataValue) schema/DataValue $ -> (List schema/DataValue)
                 if
                   any? seen $ fn (previous) (&= previous value)
                   , seen $ conj seen value
@@ -564,9 +553,7 @@
                         .assoc m k $ drop-from child rest-xs
                       (:none) m
                 (List items)
-                  map items $ fn (child)
-                    fn-type $ Fn schema/DataValue $ -> schema/DataValue
-                    drop-from child xs
+                  map items $ fn (child) (drop-from child xs)
                 _ data
           :examples $ []
           :schema $ quote $ Fn schema/DataValue (List schema/DataValue) (-> schema/DataValue) (:open :decode)
@@ -581,9 +568,7 @@
                     (:some child) (pick-from child rest-xs)
                     (:none) None
                 (List items)
-                  map items $ fn (child)
-                    fn-type $ Fn schema/DataValue $ -> schema/DataValue
-                    pick-from child xs
+                  map items $ fn (child) (pick-from child xs)
                 _ data
           :examples $ []
           :schema $ quote $ Fn schema/DataValue (List schema/DataValue) (-> schema/DataValue) (:open :decode)
@@ -616,7 +601,6 @@
                 assoc store :error $ Some message
               (:tidy)
                 update store :data $ fn (data)
-                  fn-type $ Fn schema/DataValue $ -> schema/DataValue
                   match data
                     (List items)
                       sort (distinct-open items) &compare
