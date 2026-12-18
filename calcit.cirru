@@ -53,7 +53,7 @@
           :code $ quote $ defcomp comp-drafter (store)
             let
                 parse-op $ fn (parse!)
-                  hint-fn $ Fn
+                  fn-type $ Fn
                     Fn (-> schema/DataValue) (:features :js-ffi)
                     -> schema/Op
                     :features :js-ffi
@@ -70,47 +70,47 @@
                         :background-color $ hsl 200 90 64
                         :border-color $ hsl 200 90 64
                       :on-click $ fn (e d!)
-                        hint-fn $ Fn respo.schema/RespoEvent
+                        fn-type $ Fn respo.schema/RespoEvent
                           Fn schema/Op $ -> Unit
                           -> Unit
                           :features :js-ffi
                         d! $ parse-op $ fn ()
-                          hint-fn $ Fn (-> schema/DataValue) (:features :js-ffi)
+                          fn-type $ Fn (-> schema/DataValue) (:features :js-ffi)
                           decode-map-as
                             calcit.js/to-calcit-data $ parse-json5 $ :text store
                             , app.schema/DataValue
                     space-x 8
                     button $ {} (:inner-text "|Read Cirru") (:class-name css/button)
                       :on-click $ fn (e d!)
-                        hint-fn $ Fn respo.schema/RespoEvent
+                        fn-type $ Fn respo.schema/RespoEvent
                           Fn schema/Op $ -> Unit
                           -> Unit
                           :features :js-ffi
                         d! $ parse-op $ fn ()
-                          hint-fn $ Fn (-> schema/DataValue) (:features :js-ffi)
+                          fn-type $ Fn (-> schema/DataValue) (:features :js-ffi)
                           .unwrap $ try-parse-cirru-edn-as (:text store) app.schema/DataValue
                     space-x 8
                     a $ {} (:inner-text "|Read EDN")
                       :class-name $ str-spaced css/link
                       :on-click $ fn (e d!)
-                        hint-fn $ Fn respo.schema/RespoEvent
+                        fn-type $ Fn respo.schema/RespoEvent
                           Fn schema/Op $ -> Unit
                           -> Unit
                           :features :js-ffi
                         d! $ parse-op $ fn ()
-                          hint-fn $ Fn (-> schema/DataValue) (:features :js-ffi)
+                          fn-type $ Fn (-> schema/DataValue) (:features :js-ffi)
                           decode-map-as
                             calcit.js/to-calcit-data $ jsedn/toJS $ jsedn/parse (:text store)
                             , app.schema/DataValue
                     a $ {} (:inner-text "|Read JSON")
                       :class-name $ str-spaced css/link
                       :on-click $ fn (e d!)
-                        hint-fn $ Fn respo.schema/RespoEvent
+                        fn-type $ Fn respo.schema/RespoEvent
                           Fn schema/Op $ -> Unit
                           -> Unit
                           :features :js-ffi
                         d! $ parse-op $ fn ()
-                          hint-fn $ Fn (-> schema/DataValue) (:features :js-ffi)
+                          fn-type $ Fn (-> schema/DataValue) (:features :js-ffi)
                           decode-map-as
                             calcit.js/to-calcit-data $ js/JSON.parse $ :text store
                             , app.schema/DataValue
@@ -121,11 +121,11 @@
                           CSON/parse $ :text store
                 comp-input-area (:text store)
                   fn (content d!)
-                    hint-fn $ Fn String
+                    fn-type $ Fn String
                       Fn schema/Op $ -> Unit
                       -> Unit
                     d! $ parse-op $ fn ()
-                      hint-fn $ Fn (-> schema/DataValue) (:features :js-ffi)
+                      fn-type $ Fn (-> schema/DataValue) (:features :js-ffi)
                       decode-map-as
                         calcit.js/to-calcit-data $ parse-json5 content
                         , app.schema/DataValue
@@ -138,14 +138,14 @@
               :class-name $ str-spaced css/textarea css/flex css/font-code!
               :style $ {} (:font-size 12) (:word-break :break-all) (:border :none)
               :on-input $ fn (e d!)
-                hint-fn $ Fn respo.schema/RespoEvent
+                fn-type $ Fn respo.schema/RespoEvent
                   Fn schema/Op $ -> Unit
                   -> Unit
                 d! $ app.schema/Op :text $ .unwrap-or
                   try-decode-map-as (:value e) String
                   , |
               :on-keydown $ fn (e d!)
-                hint-fn $ Fn respo.schema/RespoEvent
+                fn-type $ Fn respo.schema/RespoEvent
                   Fn schema/Op $ -> Unit
                   -> Unit
                 let
@@ -169,7 +169,7 @@
                 picker-plugin $ use-prompt-with (>> states :picker)
                   {} $ :title "|Pick data"
                   fn (cursor payload)
-                    hint-fn $ Fn (List respo.schema/CoordKey) (Map respo.schema/CoordKey respo-alerts.schema/StateValue) (-> schema/Op)
+                    fn-type $ Fn (List respo.schema/CoordKey) (Map respo.schema/CoordKey respo-alerts.schema/StateValue) (-> schema/Op)
                     schema/Op :states cursor payload
               div
                 {} $ :class-name $ str-spaced css/flex css/column
@@ -179,7 +179,7 @@
                     {} $ :class-name $ str-spaced css/row-middle css/gap8
                     button $ {} (:inner-text |Copy) (:class-name css/button)
                       :on-click $ fn (e d!)
-                        hint-fn $ Fn respo.schema/RespoEvent
+                        fn-type $ Fn respo.schema/RespoEvent
                           Fn schema/Op $ -> Unit
                           -> Unit
                           :features :js-ffi
@@ -188,11 +188,11 @@
                         , &unit
                     a $ {} (:inner-text |Pick) (:class-name css/link)
                       :on-click $ fn (e d!)
-                        hint-fn $ Fn respo.schema/RespoEvent
+                        fn-type $ Fn respo.schema/RespoEvent
                           Fn *dispatch-op $ -> Unit
                           -> Unit
                         .show picker-plugin d! $ fn (text)
-                          hint-fn $ Fn String $ -> Unit
+                          fn-type $ Fn String $ -> Unit
                           when
                             not $ blank? text
                             match
@@ -207,11 +207,11 @@
                         , &unit
                     a $ {} (:inner-text |Drop) (:class-name css/link)
                       :on-click $ fn (e d!)
-                        hint-fn $ Fn respo.schema/RespoEvent
+                        fn-type $ Fn respo.schema/RespoEvent
                           Fn *dispatch-op $ -> Unit
                           -> Unit
                         .show picker-plugin d! $ fn (text)
-                          hint-fn $ Fn String $ -> Unit
+                          fn-type $ Fn String $ -> Unit
                           when
                             not $ blank? text
                             match
@@ -226,7 +226,7 @@
                         , &unit
                     a $ {} (:inner-text "|Tidy list") (:class-name css/link)
                       :on-click $ fn (e d!)
-                        hint-fn $ Fn respo.schema/RespoEvent
+                        fn-type $ Fn respo.schema/RespoEvent
                           Fn schema/Op $ -> Unit
                           -> Unit
                         d! $ app.schema/Op :tidy
@@ -261,7 +261,7 @@
                 :style $ {} $ :color
                   if (= current-type k) (hsl 200 80 50) (hsl 200 70 80)
                 :on-click $ fn (e d!)
-                  hint-fn $ Fn respo.schema/RespoEvent
+                  fn-type $ Fn respo.schema/RespoEvent
                     Fn schema/Op (-> Unit) (:features :io :state)
                     -> Unit
                     :features :io :state
@@ -446,10 +446,10 @@
           :code $ quote $ defn render-app! ()
             render-with! mount-target
               fn () $ comp-container @*reel on-control! $ fn (op)
-                hint-fn $ Fn schema/Op $ -> Unit
+                fn-type $ Fn schema/Op $ -> Unit
                 dispatch! op
               fn (raw-op)
-                hint-fn $ Fn *dispatch-op $ -> Unit
+                fn-type $ Fn *dispatch-op $ -> Unit
                 dispatch! $ schema/decode-op raw-op
           :examples $ []
           :schema $ quote $ Fn (-> Unit) (:features :io :state)
@@ -544,7 +544,7 @@
             reduce items
               assert-type ([]) (List schema/DataValue)
               fn (seen value)
-                hint-fn $ Fn (List schema/DataValue) schema/DataValue $ -> (List schema/DataValue)
+                fn-type $ Fn (List schema/DataValue) schema/DataValue $ -> (List schema/DataValue)
                 if
                   any? seen $ fn (previous) (&= previous value)
                   , seen $ conj seen value
@@ -565,7 +565,7 @@
                       (:none) m
                 (List items)
                   map items $ fn (child)
-                    hint-fn $ Fn schema/DataValue $ -> schema/DataValue
+                    fn-type $ Fn schema/DataValue $ -> schema/DataValue
                     drop-from child xs
                 _ data
           :examples $ []
@@ -582,7 +582,7 @@
                     (:none) None
                 (List items)
                   map items $ fn (child)
-                    hint-fn $ Fn schema/DataValue $ -> schema/DataValue
+                    fn-type $ Fn schema/DataValue $ -> schema/DataValue
                     pick-from child xs
                 _ data
           :examples $ []
@@ -616,7 +616,7 @@
                 assoc store :error $ Some message
               (:tidy)
                 update store :data $ fn (data)
-                  hint-fn $ Fn schema/DataValue $ -> schema/DataValue
+                  fn-type $ Fn schema/DataValue $ -> schema/DataValue
                   match data
                     (List items)
                       sort (distinct-open items) &compare
