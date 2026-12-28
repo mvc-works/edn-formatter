@@ -3,8 +3,8 @@
   :about "|Machine-generated snapshot. Do not edit directly — changes will be overwritten. Use `calcit query` to inspect and `calcit edit`/`calcit tree` to modify. Run `calcit docs agents --contract` before mutations; use `--full` for first orientation or changed contract digest. Manual edits must follow format and schema conventions, then run `calcit edit format`."
   :package |app
   :entries $ {} $ :default
-    {} (:init-fn 'app.main/main!) (:mode :js) (:reload-fn 'app.main/reload!) (:target :browser)
-      :modules $ [] |respo.calcit/ |respo-ui.calcit/ |reel.calcit/ |alerts.calcit/
+    {} (:init-fn 'app.main/main!) (:reload-fn 'app.main/reload!) (:target :browser)
+      :modules $ []
       :type-slots $ {} $ :dispatch-op 'app.schema/Op
   :files $ {}
     'app.comp.container $ %{} 'FileEntry
@@ -233,7 +233,7 @@
                       :read-only true
                       :class-name $ str-spaced css/textarea css/flex css/font-code!
                       :style $ {} (:overflow :auto) (:white-space :pre) (:line-height |16px) (:font-size 12) (:border :none)
-                .render picker-plugin
+                .ui picker-plugin
           :schema $ quote $ Fn T schema/Store
             Fn schema/Op $ -> Unit
             -> respo.schema/Component
@@ -414,7 +414,7 @@
             render-with! mount-target
               fn () $ comp-container @*reel on-control! $ fn (op) (dispatch! op)
               fn (raw-op)
-                fn-type $ Fn *dispatch-op $ -> Unit
+                fn-type $ Fn *dispatch-op (-> Unit) (:features :io :state)
                 dispatch! $ schema/decode-op raw-op
           :schema $ quote $ Fn (-> Unit) (:features :io :state)
       :ns $ %{} 'NsEntry $ :code
