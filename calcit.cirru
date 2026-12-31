@@ -118,7 +118,7 @@
                         calcit.js/to-calcit-data $ parse-json5 content
                         , app.schema/DataValue
                     , &unit
-          :schema $ quote $ Fn schema/Store (-> respo.schema/Component) (:features :js-ffi)
+          :schema $ quote $ Fn schema/Store (-> respo.schema/Component) (:features :io :js-ffi :state)
         'comp-input-area $ %{} 'CodeEntry
           :code $ quote $ defcomp comp-input-area (text on-parse)
             textarea $ {} (:value text) (:autofocus true) (:placeholder |Paste-EDN-here,-press-Command-Enter)
@@ -147,7 +147,7 @@
               Fn schema/Op $ -> Unit
               -> Unit
             -> respo.schema/Component
-            :features :js-ffi
+            :features :io :js-ffi :state
         'comp-previewer $ %{} 'CodeEntry
           :code $ quote $ defcomp comp-previewer (states store on-op)
             let
@@ -252,7 +252,7 @@
                     :features :io :state
                   d! $ app.schema/Op :display-type k
               <> label
-          :schema $ quote $ Fn schema/DisplayType schema/DisplayType String (-> respo.schema/Component)
+          :schema $ quote $ Fn schema/DisplayType schema/DisplayType String (-> respo.schema/Component) (:features :io :state)
         'comp-type-selector $ %{} 'CodeEntry
           :code $ quote $ defcomp comp-type-selector (current-type)
             keyed-> ({})
@@ -263,7 +263,7 @@
                 keyed-component :f-json $ comp-type-label current-type (schema/DisplayType :f-json) |Fractured
                 keyed-component :cson $ comp-type-label current-type (schema/DisplayType :cson) |CSON
                 keyed-component :edn $ comp-type-label current-type (schema/DisplayType :edn) |EDN
-          :schema $ quote $ Fn schema/DisplayType (-> respo.schema/Component)
+          :schema $ quote $ Fn schema/DisplayType (-> respo.schema/Component) (:features :io :state)
         'css-type-label $ %{} 'CodeEntry
           :code $ quote $ defstyle css-type-label
             {}
